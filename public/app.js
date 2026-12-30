@@ -47,11 +47,12 @@ function bezier(a,b,c,d,t) {
 }
 function heartPoints(w,h) {
   const p0={x:w*.5,y:h*.88}, p1={x:w*.08,y:h*.57};
+  const bottom={x:w*.5,y:h*.88};
   const segments=[
-    [{x:w*.39,y:h*.78},{x:w*.08,y:h*.57},{x:w*.08,y:h*.32},{x:w*.08,y:h*.08}],
-    [{x:w*.08,y:h*.08},{x:w*.08,y:h*.02},{x:w*.38,y:h*.02},{x:w*.5,y:h*.25}],
-    [{x:w*.5,y:h*.25},{x:w*.62,y:h*.02},{x:w*.92,y:h*.02},{x:w*.92,y:h*.08}],
-    [{x:w*.92,y:h*.08},{x:w*.92,y:h*.32},{x:w*.92,y:h*.57},{x:w*.5,y:h*.88}]
+    [bottom,{x:w*.35,y:h*.75},{x:w*.08,y:h*.57},{x:w*.08,y:h*.32}],
+    [{x:w*.08,y:h*.32},{x:w*.08,y:h*.08},{x:w*.38,y:h*.02},{x:w*.5,y:h*.25}],
+    [{x:w*.5,y:h*.25},{x:w*.62,y:h*.02},{x:w*.92,y:h*.08},{x:w*.92,y:h*.32}],
+    [{x:w*.92,y:h*.32},{x:w*.92,y:h*.57},{x:w*.65,y:h*.75},bottom]
   ];
   const pts=[];
   for(const s of segments) for(let i=0;i<180;i++) pts.push(bezier(...s,i/180));
@@ -154,7 +155,7 @@ function render(now) {
     const a=clamp((t-i*outlineStep)/260,0,1);
     glowingText(item,ease(a),now,"outline");
   });
-  const fillDuration=4300;
+  const fillDuration=Math.max(4300,...interior.map(item=>item.delay+320));
   interior.forEach(item=>{
     const a=clamp((t-interiorStart-item.delay)/320,0,1);
     glowingText(item,ease(a),now,"fill");
