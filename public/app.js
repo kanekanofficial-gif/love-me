@@ -19,93 +19,157 @@ const phrases = [
   ["Suomi","Rakastan sinua"],["Íslenska","Ég elska þig"],["Hrvatski","Volim te"],
   ["Српски","Волим те"],["Български","Обичам те"],["Latviešu","Es tevi mīlu"],
   ["Lietuvių","Aš tave myliu"],["Shqip","Të dua"],["Македонски","Те сакам"],
-  ["ქართული","მიყვარხარ"],["Հայերեն","Ես քեզ սիրում եմ"],["Монгол","Би чамд хайртай"],
-  ["ភាសាខ្មែរ","ខ្ញុំស្រឡាញ់អ្នក"],["ລາວ","ຂ້ອຍຮັກເຈົ້າ"],["မြန်မာ","မင်းကိုချစ်တယ်"],
-  ["தமிழ்","நான் உன்னை காதலிக்கிறேன்"],["తెలుగు","నేను నిన్ను ప్రేమిస్తున్నాను"],
-  ["ಕನ್ನಡ","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"],["മലയാളം","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],
-  ["ગુજરાતી","હું તને પ્રેમ કરું છું"],["ਪੰਜਾਬੀ","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"],
-  ["አማርኛ","እወድሃለሁ"],["Yorùbá","Mo nífẹ̀ẹ́ rẹ"],["isiZulu","Ngiyakuthanda"],
-  ["Afrikaans","Ek is lief vir jou"],["Gaeilge","Tá grá agam duit"],["Cymraeg","Rwy’n dy garu di"],
-  ["Euskara","Maite zaitut"],["Català","T’estimo"],["Galego","Quérote"],
-  ["Esperanto","Mi amas vin"],["Latin","Te amo"]
+  ["Монгол","Би чамд хайртай"],["ភាសាខ្មែរ","ខ្ញុំស្រឡាញ់អ្នក"],["ລາວ","ຂ້ອຍຮັກເຈົ້າ"],
+  ["မြန်မာ","မင်းကိုချစ်တယ်"],["தமிழ்","நான் உன்னை காதலிக்கிறேன்"],
+  ["తెలుగు","నేను నిన్ను ప్రేమిస్తున్నాను"],["ಕನ್ನಡ","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"],
+  ["മലയാളം","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],["ગુજરાતી","હું તને પ્રેમ કરું છું"],
+  ["ਪੰਜਾਬੀ","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"],["አማርኛ","እወድሃለሁ"],
+  ["Yorùbá","Mo nífẹ̀ẹ́ rẹ"],["isiZulu","Ngiyakuthanda"],["Afrikaans","Ek is lief vir jou"],
+  ["Gaeilge","Tá grá agam duit"],["Cymraeg","Rwy’n dy garu di"],["Euskara","Maite zaitut"],
+  ["Català","T’estimo"],["Galego","Quérote"],["Esperanto","Mi amas vin"]
 ];
 
 const canvas = document.querySelector("#love-heart");
 const ctx = canvas.getContext("2d");
 const caption = document.querySelector("#caption");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let width = 0, height = 0, dpr = 1, rows = [], start = performance.now(), frame;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W = 0, H = 0, DPR = 1, outline = [], interior = [], started = performance.now();
 
-function heartPath(w,h) {
-  const p = new Path2D();
-  p.moveTo(w*.5,h*.88);
-  p.bezierCurveTo(w*.39,h*.78,w*.08,h*.57,w*.08,h*.32);
-  p.bezierCurveTo(w*.08,h*.08,w*.38,h*.02,w*.5,h*.25);
-  p.bezierCurveTo(w*.62,h*.02,w*.92,h*.08,w*.92,h*.32);
-  p.bezierCurveTo(w*.92,h*.57,w*.61,h*.78,w*.5,h*.88);
-  p.closePath();
-  return p;
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const ease = t => 1 - Math.pow(1-t,3);
+
+function bezier(a,b,c,d,t) {
+  const u=1-t;
+  return {
+    x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*d.x,
+    y:u*u*u*a.y+3*u*u*t*b.y+3*u*t*t*c.y+t*t*t*d.y
+  };
 }
-
-function makeRows() {
-  rows = [];
-  const top = height*.10, bottom = height*.90;
-  const lineGap = Math.max(13, Math.min(21, width/34));
-  const fontSize = Math.max(8, Math.min(13, width/55));
-  let n = 0;
-  for(let y=top;y<=bottom;y+=lineGap) {
-    const normalized = (y-height*.47)/(height*.43);
-    const half = Math.sqrt(Math.max(0,1-normalized*normalized));
-    const span = width*(.42*half);
-    if(span < 12) continue;
-    const phrase = phrases[n % phrases.length][1];
-    rows.push({y, left:width/2-span, right:width/2+span, phrase, fontSize, delay:n*95});
-    n++;
+function heartPoints(w,h) {
+  const p0={x:w*.5,y:h*.88}, p1={x:w*.08,y:h*.57};
+  const segments=[
+    [{x:w*.39,y:h*.78},{x:w*.08,y:h*.57},{x:w*.08,y:h*.32},{x:w*.08,y:h*.08}],
+    [{x:w*.08,y:h*.08},{x:w*.08,y:h*.02},{x:w*.38,y:h*.02},{x:w*.5,y:h*.25}],
+    [{x:w*.5,y:h*.25},{x:w*.62,y:h*.02},{x:w*.92,y:h*.02},{x:w*.92,y:h*.08}],
+    [{x:w*.92,y:h*.08},{x:w*.92,y:h*.32},{x:w*.92,y:h*.57},{x:w*.5,y:h*.88}]
+  ];
+  const pts=[];
+  for(const s of segments) for(let i=0;i<180;i++) pts.push(bezier(...s,i/180));
+  pts.push(p0);
+  return pts;
+}
+function textWidth(text,font) {
+  ctx.font=font;
+  return ctx.measureText(text).width;
+}
+function buildLayout() {
+  const pts=heartPoints(W,H);
+  const fontSize=clamp(W/62,9,14);
+  const font=`600 ${fontSize}px system-ui, "Noto Sans", sans-serif`;
+  ctx.font=font;
+  const measured=phrases.map(p=>ctx.measureText(p[1]).width);
+  const average=measured.reduce((a,b)=>a+b,0)/measured.length;
+  const spacing=Math.max(8,average*.12);
+  const lengths=[0];
+  for(let i=1;i<pts.length;i++) lengths[i]=lengths[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+  const perimeter=lengths[lengths.length-1];
+  outline=[];
+  let cursor=fontSize*1.7, phraseIndex=0;
+  while(cursor<perimeter-fontSize*1.7) {
+    let lo=0,hi=lengths.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1;if(lengths[mid]<cursor)lo=mid+1;else hi=mid;}
+    const i=lo, a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)];
+    let angle=Math.atan2(b.y-a.y,b.x-a.x);
+    if(angle>Math.PI/2) angle-=Math.PI;
+    if(angle< -Math.PI/2) angle+=Math.PI;
+    const phrase=phrases[phraseIndex%phrases.length][1];
+    const width=measured[phraseIndex%phrases.length];
+    outline.push({x:pts[i].x,y:pts[i].y,angle,text:phrase,font,width});
+    cursor+=width+spacing;
+    phraseIndex++;
   }
-}
 
-function resize() {
-  const rect = canvas.getBoundingClientRect();
-  dpr = Math.min(window.devicePixelRatio || 1,2);
-  width = rect.width; height = rect.height;
-  canvas.width = Math.round(width*dpr);
-  canvas.height = Math.round(height*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  makeRows();
-  start = performance.now();
-}
-function draw(now) {
-  ctx.clearRect(0,0,width,height);
-  const elapsed = reduceMotion ? 20000 : now-start;
-  const path = heartPath(width,height);
-  ctx.save();
-  ctx.clip(path);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  rows.forEach((row,i) => {
-    const progress = Math.max(0,Math.min(1,(elapsed-row.delay)/1350));
-    if(progress<=0) return;
-    ctx.globalAlpha = .28 + .72*progress;
-    ctx.font = `500 ${row.fontSize}px system-ui, sans-serif`;
-    const step = Math.max(row.fontSize*5.5, 58);
-    const count = Math.ceil((row.right-row.left)/step)+2;
-    for(let j=0;j<count;j++) {
-      const x = row.left + j*step + step/2;
-      if(x>row.right) break;
-      const reveal = (j/count)*.7;
-      if(progress < reveal) continue;
-      ctx.fillStyle = (i+j)%7===0 ? "#f6a9c2" : "#f5e8ed";
-      ctx.fillText(row.phrase,x,row.y);
+  // Scan the heart silhouette into safe horizontal text rows.
+  interior=[];
+  const gap=clamp(W/42,15,23);
+  const rowFontSize=clamp(W/78,8,11.5);
+  const rowFont=`600 ${rowFontSize}px system-ui, "Noto Sans", sans-serif`;
+  ctx.font=rowFont;
+  let row=0;
+  for(let y=H*.22;y<H*.82;y+=gap) {
+    const intersections=[];
+    for(let i=0,j=pts.length-1;i<pts.length;j=i++) {
+      const a=pts[i],b=pts[j];
+      if((a.y>y)!==(b.y>y)) intersections.push(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y));
     }
-  });
+    intersections.sort((a,b)=>a-b);
+    if(intersections.length<2) continue;
+    const left=intersections[0]+8,right=intersections[intersections.length-1]-8;
+    const phrase=phrases[(row*3+7)%phrases.length][1];
+    const unit=ctx.measureText(phrase).width;
+    const step=unit+Math.max(7,rowFontSize*.8);
+    const count=Math.max(1,Math.floor((right-left)/step));
+    const total=count*step-Math.max(7,rowFontSize*.8);
+    const first=(left+right-total)/2;
+    for(let k=0;k<count;k++) interior.push({
+      x:first+k*step+unit/2,y,text:phrase,font:rowFont,
+      delay:row*105+k*24
+    });
+    row++;
+  }
+  return {perimeter, fontSize};
+}
+function resize() {
+  const r=canvas.getBoundingClientRect();
+  DPR=Math.min(devicePixelRatio||1,2);
+  W=r.width;H=r.height;
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  buildLayout();
+  started=performance.now();
+}
+function glowingText(item,alpha,now,phase) {
+  if(alpha<=0)return;
+  const pulse=.88+.12*Math.sin(now/620+item.x*.025);
+  ctx.save();
+  ctx.globalAlpha=alpha*pulse;
+  ctx.font=item.font;
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.shadowColor="#ff5d9b";
+  ctx.shadowBlur=phase==="outline"?13:9;
+  ctx.fillStyle="#fff0f6";
+  if(phase==="outline") {
+    ctx.translate(item.x,item.y);ctx.rotate(item.angle);
+    ctx.fillText(item.text,0,0);
+  } else ctx.fillText(item.text,item.x,item.y);
   ctx.restore();
-  ctx.globalAlpha = 1;
-  const total = rows.length*95+1500;
-  if(elapsed>total) caption.classList.add("visible");
-  frame = requestAnimationFrame(draw);
+}
+function render(now) {
+  ctx.clearRect(0,0,W,H);
+  const t=reduced?60000:now-started;
+  const outlineDuration=3400;
+  const interiorStart=outlineDuration+450;
+  const outlineStep=outlineDuration/Math.max(1,outline.length);
+  outline.forEach((item,i)=>{
+    const a=clamp((t-i*outlineStep)/260,0,1);
+    glowingText(item,ease(a),now,"outline");
+  });
+  const fillDuration=4300;
+  interior.forEach(item=>{
+    const a=clamp((t-interiorStart-item.delay)/320,0,1);
+    glowingText(item,ease(a),now,"fill");
+  });
+  if(t>interiorStart+fillDuration) {
+    const pulse=.92+.08*Math.sin(now/700);
+    ctx.save();ctx.globalAlpha=.2*pulse;ctx.shadowColor="#ff4f91";ctx.shadowBlur=28;
+    ctx.strokeStyle="#ff83b1";ctx.lineWidth=1;
+    const pts=heartPoints(W,H);ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+    for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+    ctx.closePath();ctx.stroke();ctx.restore();
+    caption.classList.add("visible");
+  }
+  requestAnimationFrame(render);
 }
 window.addEventListener("resize",resize);
 resize();
-if(reduceMotion) caption.classList.add("visible");
-cancelAnimationFrame(frame);
-frame = requestAnimationFrame(draw);
+requestAnimationFrame(render);
