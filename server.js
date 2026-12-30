@@ -28,14 +28,15 @@ async function handle(update) {
     return;
   }
   const m = update.business_message || update.edited_business_message;
-  if (!m?.business_connection_id || !m.from || m.chat?.type !== 'private') return;
+  if (!m?.business_connection_id || m.chat?.type !== 'private') return;
   if (!/^\.?люблю[.!?]*$/iu.test((m.text || '').trim())) return;
-  let c = connections.get(m.business_connection_id);
-  if (!c) {
-    c = await telegram('getBusinessConnection', { business_connection_id: m.business_connection_id });
-    connections.set(c.id, c);
-  }
-  if (!c.is_enabled || !c.rights?.can_reply || String(m.from.id) !== String(c.user.id) || m.sender_business_bot) return;
+  const c = await telegram('getBusinessConnection', { business_connection_id: m.business_connection_id });
+  const own = String(m.from?.id) === String(c.user.id) && !m.sender_business_bot;
+  console.log('Love message:', JSON.stringify({
+    enabled: c.is_enabled, can_reply: Boolean(c.rights?.can_reply),
+    own, rights_present: Boolean(c.rights)
+  }));
+  if (!c.is_enabled || !c.rights?.can_reply || !own) return;
   await telegram('editMessageText', {
     business_connection_id: m.business_connection_id,
     chat_id: m.chat.id, message_id: m.message_id,
