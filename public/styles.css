@@ -1,23 +1,8 @@
-:root{color-scheme:dark;--pink:#ff668f;--muted:#a997a0}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#090609;color:#fff;font-family:Manrope,system-ui,sans-serif}
+html,body{margin:0;width:100%;min-height:100%;background:#000;color:#fff}
 body{min-height:100svh;overflow:hidden}
-.scene{min-height:100svh;position:relative;display:grid;place-items:center;overflow:hidden;padding:32px 22px;background:radial-gradient(ellipse at 50% 48%,#28101d 0%,#120a10 42%,#090609 76%)}
-.ambient{position:absolute;width:42vw;height:42vw;min-width:260px;min-height:260px;border-radius:50%;filter:blur(85px);opacity:.18;pointer-events:none}
-.ambient-one{background:#f32969;top:2%;left:-15%;animation:float 12s ease-in-out infinite alternate}
-.ambient-two{background:#8d1647;right:-16%;bottom:0;animation:float 15s ease-in-out infinite alternate-reverse}
-.message{position:relative;z-index:1;width:min(100%,520px);text-align:center;display:flex;align-items:center;flex-direction:column}
-.heart-wrap{width:min(58vw,250px);margin-bottom:18px;filter:drop-shadow(0 0 26px #ff477755)}
-.heart{width:100%;overflow:visible;animation:heartbeat 2.5s ease-in-out infinite;filter:url(#glow)}
-.heart-path{fill:url(#heartGradient);stroke:#ffb5ca;stroke-width:1.5;stroke-dasharray:650;stroke-dashoffset:650;stroke-linecap:round;stroke-linejoin:round;animation:draw 2.4s cubic-bezier(.6,0,.3,1) forwards,shine 4s ease-in-out 2.4s infinite alternate}
-.eyebrow{font-size:10px;letter-spacing:.34em;color:#d99aaa;margin:12px 0 16px}
-h1{font-size:clamp(30px,8vw,48px);line-height:1.12;letter-spacing:-.055em;font-weight:600;margin:0;opacity:0;transform:translateY(12px);animation:appear .9s ease 1.8s forwards}
-.translation{font-size:17px;color:#f3b2c4;min-height:28px;margin:18px 0 24px;opacity:0;animation:appear .8s ease 2.3s forwards;transition:opacity .45s ease,transform .45s ease}
-.translation.fade{opacity:0;transform:translateY(6px)}
-.progress{width:116px;height:1px;background:#ffffff20;overflow:hidden}
-.progress span{display:block;height:100%;width:35%;background:#ff7b9e;animation:travel 7s linear infinite}
-.hint{color:#a997a0;font-size:12px;line-height:1.8;margin-top:22px;opacity:0;animation:appear .8s ease 2.7s forwards}
-footer{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));font-size:9px;letter-spacing:.25em;color:#806c75}
-footer span{color:#ff6c93;margin-left:5px}
-@keyframes draw{to{stroke-dashoffset:0}}@keyframes heartbeat{0%,100%{transform:scale(1)}8%{transform:scale(1.035)}16%{transform:scale(1)}24%{transform:scale(1.02)}32%{transform:scale(1)}}@keyframes appear{to{opacity:1;transform:translateY(0)}}@keyframes travel{from{transform:translateX(-120%)}to{transform:translateX(360%)}}@keyframes float{to{transform:translate(10%,12%) scale(1.2)}}@keyframes shine{to{filter:brightness(1.22) drop-shadow(0 0 12px #ff7b9e)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+.scene{width:100%;height:100svh;min-height:420px;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:hidden}
+#love-heart{display:block;width:min(88vw,720px);height:min(76svh,650px);overflow:visible}
+.caption{margin:clamp(10px,3vh,28px) 0 0;color:#f3dce4;font:500 clamp(18px,3vw,27px)/1.3 system-ui,sans-serif;letter-spacing:.015em;opacity:0;transform:translateY(8px);transition:opacity 1.2s ease,transform 1.2s ease}
+.caption.visible{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.caption{transition:none}}
