@@ -24,11 +24,12 @@ async function handle(update) {
   if (update.business_connection) {
     const c = update.business_connection;
     connections.set(c.id, c);
+    console.log('Business connection:', c.is_enabled ? 'enabled' : 'disabled', 'reply:', Boolean(c.rights?.can_reply));
     return;
   }
   const m = update.business_message || update.edited_business_message;
   if (!m?.business_connection_id || !m.from || m.chat?.type !== 'private') return;
-  if (!/^\.люблю[.!?]*$/iu.test((m.text || '').trim())) return;
+  if (!/^\.?люблю[.!?]*$/iu.test((m.text || '').trim())) return;
   let c = connections.get(m.business_connection_id);
   if (!c) {
     c = await telegram('getBusinessConnection', { business_connection_id: m.business_connection_id });
@@ -46,6 +47,10 @@ async function handle(update) {
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function poll() {
   if (!token) { console.error('BOT_TOKEN is missing'); return; }
+  try {
+    const me = await telegram('getMe', {});
+    console.log('Bot connected to Telegram:', me.username);
+  } catch (error) { console.error('Bot startup:', error.message); }
   let offset = 0;
   while (true) {
     try {
