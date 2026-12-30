@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090609">
+  <title>LOVE.ME</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <main class="scene" aria-live="polite">
+    <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+    <div class="sparkles" aria-hidden="true"></div>
+    <section class="message">
+      <div class="heart-wrap">
+        <svg class="heart" viewBox="0 0 220 200" role="img" aria-label="Сердце">
+          <defs>
+            <linearGradient id="heartGradient" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffb0c8"/><stop offset=".48" stop-color="#ff557f"/><stop offset="1" stop-color="#b90e48"/>
+            </linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <path class="heart-path" d="M110 184 C91 166 18 116 18 62 C18 7 87 -5 110 42 C133 -5 202 7 202 62 C202 116 129 166 110 184Z"/>
+        </svg>
+      </div>
+      <p class="eyebrow">A LITTLE SOMETHING FOR YOU</p>
+      <h1 id="headline">Я люблю тебя</h1>
+      <p class="translation" id="translation">I love you</p>
+      <div class="progress"><span></span></div>
+      <p class="hint">Слова могут звучать по-разному.<br>Чувство остаётся тем же.</p>
+    </section>
+    <footer>MADE WITH LOVE <span>♡</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
