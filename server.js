@@ -2,9 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 
 const token = process.env.BOT_TOKEN;
-const publicUrl = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
-const secret = process.env.WEBHOOK_SECRET;
-const ownerId = process.env.OWNER_ID;
+const publicUrl = (process.env.PUBLIC_URL || 'https://love-me-wlzb.onrender.com').replace(/\/$/, '');
 const connections = new Map();
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -29,15 +27,14 @@ async function handle(update) {
     return;
   }
   const m = update.business_message || update.edited_business_message;
-  if (!m?.business_connection_id || !m.from || !token || !publicUrl || !ownerId) return;
-  if (String(m.from.id) !== String(ownerId) || m.chat?.type !== 'private') return;
+  if (!m?.business_connection_id || !m.from || m.chat?.type !== 'private') return;
   if (!/^\.люблю[.!?]*$/iu.test((m.text || '').trim())) return;
   let c = connections.get(m.business_connection_id);
   if (!c) {
     c = await telegram('getBusinessConnection', { business_connection_id: m.business_connection_id });
     connections.set(c.id, c);
   }
-  if (!c.is_enabled || String(c.user.id) !== String(ownerId) || !c.rights?.can_reply) return;
+  if (!c.is_enabled || !c.rights?.can_reply || String(m.from.id) !== String(c.user.id) || m.sender_business_bot) return;
   await telegram('editMessageText', {
     business_connection_id: m.business_connection_id,
     chat_id: m.chat.id, message_id: m.message_id,
@@ -46,29 +43,31 @@ async function handle(update) {
   });
 }
 
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function poll() {
+  if (!token) { console.error('BOT_TOKEN is missing'); return; }
+  let offset = 0;
+  while (true) {
+    try {
+      const updates = await telegram('getUpdates', {
+        offset, timeout: 25,
+        allowed_updates: ['business_connection', 'business_message', 'edited_business_message']
+      });
+      for (const update of updates) {
+        try { await handle(update); }
+        catch (error) { console.error('Update:', error.message); }
+        offset = update.update_id + 1;
+      }
+    } catch (error) {
+      console.error('Polling:', error.message);
+      await delay(5000);
+    }
+  }
+}
+
 http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
-  if (req.method === 'GET' && path === '/health') {
-    res.writeHead(200).end('ok'); return;
-  }
-  if (req.method === 'POST' && path === '/telegram/webhook') {
-    if (!secret || req.headers['x-telegram-bot-api-secret-token'] !== secret) {
-      res.writeHead(403).end(); return;
-    }
-    try {
-      let body = '';
-      for await (const chunk of req) {
-        body += chunk;
-        if (body.length > 1000000) { res.writeHead(413).end(); return; }
-      }
-      await handle(JSON.parse(body));
-      res.writeHead(200).end('ok');
-    } catch (error) {
-      console.error('Webhook:', error.message);
-      res.writeHead(500).end('error');
-    }
-    return;
-  }
+  if (req.method === 'GET' && path === '/health') { res.writeHead(200).end('ok'); return; }
   const file = files.get(path);
   if (req.method === 'GET' && file) {
     try {
@@ -78,4 +77,4 @@ http.createServer(async (req, res) => {
     return;
   }
   res.writeHead(404).end();
-}).listen(Number(process.env.PORT || 3000), '0.0.0.0');
+}).listen(Number(process.env.PORT || 3000), '0.0.0.0', () => { void poll(); });
