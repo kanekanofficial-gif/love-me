@@ -1,0 +1,73 @@
+name: Render original love.py animation
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "love.py"
+      - ".github/workflows/render-love.yml"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+    paths:
+      - "love.py"
+      - ".github/workflows/render-love.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - name: Verify Node server syntax
+        run: node --check server.js
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install original renderer dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pygame-ce numpy
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Render portrait and landscape videos from love.py
+        run: |
+          python love.py --render --size 720x1280
+          python love.py --render --size 1280x720
+          mkdir -p public
+          mv love_720x1280.mp4 public/love_720x1280.mp4
+          mv love_1280x720.mp4 public/love_1280x720.mp4
+          ffmpeg -y -i public/love_720x1280.mp4 -an -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -movflags +faststart public/love_720x1280.optimized.mp4
+          ffmpeg -y -i public/love_1280x720.mp4 -an -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -movflags +faststart public/love_1280x720.optimized.mp4
+          mv public/love_720x1280.optimized.mp4 public/love_720x1280.mp4
+          mv public/love_1280x720.optimized.mp4 public/love_1280x720.mp4
+      - name: Commit rendered animation to this branch
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/love_720x1280.mp4 public/love_1280x720.mp4
+          if git diff --cached --quiet; then
+            echo "Rendered animation is already up to date."
+          else
+            git commit -m "Render optimized original love.py animation"
+            git push
+          fi
+      - name: Upload videos for PR review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-love-py-videos
+          path: |
+            public/love_720x1280.mp4
+            public/love_1280x720.mp4
+          retention-days: 7

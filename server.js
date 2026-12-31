@@ -3,27 +3,27 @@ import { readFile } from 'node:fs/promises';
 
 const token = process.env.BOT_TOKEN;
 const publicUrl = (process.env.PUBLIC_URL || 'https://love-me-wlzb.onrender.com').replace(/\/$/, '');
-const connections = new Map();
 const files = new Map([
-  ['/', ['index.html', 'text/html; charset=utf-8']],
-  ['/heart.js', ['heart.js', 'text/javascript; charset=utf-8']],
-  ['/style.css', ['style.css', 'text/css; charset=utf-8']]
+  ['/',['index.html','text/html; charset=utf-8']],
+  ['/style.css',['style.css','text/css; charset=utf-8']],
+  ['/heart.js',['heart.js','text/javascript; charset=utf-8']],
+  ['/love_720x1280.mp4',['love_720x1280.mp4','video/mp4']],
+  ['/love_1280x720.mp4',['love_1280x720.mp4','video/mp4']]
 ]);
 
 async function telegram(method, data) {
-  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+  const res = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify(data)
   });
   const result = await res.json();
-  if (!result.ok) throw new Error(result.description || `Telegram ${res.status}`);
+  if (!result.ok) throw new Error(result.description || ('Telegram ' + res.status));
   return result.result;
 }
 
 async function handle(update) {
   if (update.business_connection) {
     const c = update.business_connection;
-    connections.set(c.id, c);
     console.log('Business connection:', c.is_enabled ? 'enabled' : 'disabled', 'reply:', Boolean(c.rights?.can_reply));
     return;
   }
@@ -40,8 +40,8 @@ async function handle(update) {
   await telegram('editMessageText', {
     business_connection_id: m.business_connection_id,
     chat_id: m.chat.id, message_id: m.message_id,
-    text: '🌷 Для тебя',
-    reply_markup: { inline_keyboard: [[{ text: 'Открыть', url: publicUrl }]] }
+    text: '\u2063',
+    reply_markup: { inline_keyboard: [[{ text: 'Для тебя ❤️', url: publicUrl }]] }
   });
 }
 
@@ -71,16 +71,36 @@ async function poll() {
   }
 }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (req.method === 'GET' && path === '/health') { res.writeHead(200).end('ok'); return; }
   const file = files.get(path);
   if (req.method === 'GET' && file) {
     try {
-      const data = await readFile(new URL(`./public/${file[0]}`, import.meta.url));
-      res.writeHead(200, { 'content-type': file[1] }).end(data);
+      const data = await readFile(new URL('./public/' + file[0], import.meta.url));
+      const range = req.headers.range;
+      if (file[0].endsWith('.mp4') && range) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (!match) { res.writeHead(416).end(); return; }
+        const start = match[1] ? Number(match[1]) : 0;
+        const end = match[2] ? Math.min(Number(match[2]), data.length - 1) : data.length - 1;
+        if (start > end || start >= data.length) { res.writeHead(416).end(); return; }
+        res.writeHead(206, {
+          'content-type': file[1], 'accept-ranges': 'bytes',
+          'content-length': end - start + 1,
+          'content-range': 'bytes ' + start + '-' + end + '/' + data.length
+        });
+        res.end(data.subarray(start, end + 1));
+        return;
+      }
+      res.writeHead(200, {
+        'content-type': file[1],
+        ...(file[0].endsWith('.mp4') ? { 'accept-ranges': 'bytes' } : {})
+      }).end(data);
     } catch { res.writeHead(500).end(); }
     return;
   }
   res.writeHead(404).end();
-}).listen(Number(process.env.PORT || 3000), '0.0.0.0', () => { void poll(); });
+});
+
+server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => { void poll(); });
