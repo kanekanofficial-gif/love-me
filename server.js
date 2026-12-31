@@ -1,5 +1,10 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { resolve, sep, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const wasmRoot = fileURLToPath(new URL('./public/wasm/', import.meta.url));
+const wasmTypes = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.wasm':'application/wasm', '.data':'application/octet-stream', '.zip':'application/zip', '.apk':'application/octet-stream', '.json':'application/json; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.woff2':'font/woff2', '.txt':'text/plain; charset=utf-8' };
 
 const token = process.env.BOT_TOKEN;
 const miniAppUrl = (process.env.MINI_APP_URL || 'https://t.me/I_LOVE_YOU_ANIMBOT?startapp=love').trim();
@@ -74,6 +79,20 @@ async function poll() {
 const server = http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (req.method === 'GET' && path === '/health') { res.writeHead(200).end('ok'); return; }
+
+  if (req.method === 'GET' && (path === '/wasm' || path.startsWith('/wasm/'))) {
+    try {
+      const relative = path === '/wasm' || path === '/wasm/' ? 'index.html' : decodeURIComponent(path.slice('/wasm/'.length));
+      const target = resolve(wasmRoot, relative);
+      if (target !== wasmRoot && !target.startsWith(wasmRoot + sep)) { res.writeHead(403).end(); return; }
+      const data = await readFile(target);
+      res.writeHead(200, {
+        'content-type': wasmTypes[extname(target).toLowerCase()] || 'application/octet-stream',
+        'cache-control': target.endsWith('.html') ? 'no-cache' : 'public, max-age=31536000, immutable'
+      }).end(data);
+    } catch { res.writeHead(404).end(); }
+    return;
+  }
   const file = files.get(path);
   if (req.method === 'GET' && file) {
     try {
