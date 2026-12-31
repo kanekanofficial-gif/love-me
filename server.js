@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const wasmRoot = fileURLToPath(new URL('./public/wasm/', import.meta.url));
+const wasmRoot = resolve(fileURLToPath(new URL('./public/wasm/', import.meta.url)));
 const wasmTypes = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.wasm':'application/wasm', '.data':'application/octet-stream', '.zip':'application/zip', '.apk':'application/octet-stream', '.json':'application/json; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.woff2':'font/woff2', '.txt':'text/plain; charset=utf-8' };
 
 const token = process.env.BOT_TOKEN;
