@@ -30,10 +30,39 @@ print(f"Verified original love.py in WASM package ({apk.stat().st_size} bytes)")
 PY
 RUN python - <<'PY'
 from pathlib import Path
+import re
+
 page = Path("miniapp/build/web/index.html")
 html = page.read_text(encoding="utf-8")
+
+# Use the CDN matching the Pygbag version used by this build.
+html = html.replace(
+    "https://pygame-web.github.io/archives/0.9/",
+    "https://pygame-web.github.io/cdn/0.9.3/",
+)
+
+# The animation is silent, so don't block startup waiting for an audio gesture.
+html, removed = re.subn(
+    r"(?ms)^    if not platform\\.window\\.MM\\.UME:\\n.*?^    # cleanup\\n",
+    "    # Silent animation: no audio gesture is required.\\n    # cleanup\\n",
+    html,
+)
+if removed != 1:
+    raise SystemExit(f"Expected one Pygbag media-gesture gate, found {removed}")
+
+html = html.replace("autorun : 0", "autorun : 1")
 html = html.replace("powderblue", "#07000f").replace("#7f7f7f", "#07000f")
 html = html.replace("<title>miniapp</title>", "<title>Для тебя ❤️</title>")
+
+# Keep the technical loader and its green controls out of the presentation.
+html = html.replace(
+    "</style>",
+    """#transfer, #status, #progress, #pyconsole, button { display: none !important; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #07000f !important; }
+    </style>""",
+    1,
+)
+
 page.write_text(html, encoding="utf-8")
 PY
 
