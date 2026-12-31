@@ -29,7 +29,7 @@ async function handle(update) {
   }
   const m = update.business_message || update.edited_business_message;
   if (!m?.business_connection_id || m.chat?.type !== 'private') return;
-  if (!/^\\.?люблю[.!?]*$/iu.test((m.text || '').trim())) return;
+  if (!/^\.?люблю[.!?]*$/iu.test((m.text || '').trim())) return;
   const c = await telegram('getBusinessConnection', { business_connection_id: m.business_connection_id });
   const own = String(m.from?.id) === String(c.user.id) && !m.sender_business_bot;
   console.log('Love message:', JSON.stringify({
@@ -40,7 +40,7 @@ async function handle(update) {
   await telegram('editMessageText', {
     business_connection_id: m.business_connection_id,
     chat_id: m.chat.id, message_id: m.message_id,
-    text: '\\u2063',
+    text: '\u2063',
     reply_markup: { inline_keyboard: [[{ text: 'Для тебя ❤️', url: miniAppUrl }]] }
   });
 }
@@ -80,7 +80,7 @@ const server = http.createServer(async (req, res) => {
       const data = await readFile(new URL('./public/' + file[0], import.meta.url));
       const range = req.headers.range;
       if (file[0].endsWith('.mp4') && range) {
-        const match = /^bytes=(\\d*)-(\\d*)$/.exec(range);
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
         if (!match) { res.writeHead(416).end(); return; }
         const start = match[1] ? Number(match[1]) : 0;
         const end = match[2] ? Math.min(Number(match[2]), data.length - 1) : data.length - 1;
