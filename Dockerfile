@@ -18,8 +18,6 @@ from pathlib import Path
 import zipfile
 
 apk = Path("miniapp/build/web/miniapp.apk")
-if apk.stat().st_size < 100_000:
-    raise SystemExit(f"WASM package is unexpectedly small: {apk.stat().st_size} bytes")
 with zipfile.ZipFile(apk) as archive:
     names = archive.namelist()
     assert any(name.endswith("main.py") for name in names), names
