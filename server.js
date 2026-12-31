@@ -12,7 +12,7 @@ const files = new Map([
   ['/',['index.html','text/html; charset=utf-8']],
   ['/style.css',['style.css','text/css; charset=utf-8']],
   ['/heart.js',['heart.js','text/javascript; charset=utf-8']],
-  ['/love_720x1280.mp4',['love_720x1280.mp4','video/mp4']],
+  ['/love_1080x1920.mp4',['love_1080x1920.mp4','video/mp4']],
   ['/love_1280x720.mp4',['love_1280x720.mp4','video/mp4']]
 ]);
 
@@ -81,16 +81,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && path === '/health') { res.writeHead(200).end('ok'); return; }
 
   if (req.method === 'GET' && (path === '/wasm' || path.startsWith('/wasm/'))) {
-    try {
-      const relative = path === '/wasm' || path === '/wasm/' ? 'index.html' : decodeURIComponent(path.slice('/wasm/'.length));
-      const target = resolve(wasmRoot, relative);
-      if (target !== wasmRoot && !target.startsWith(wasmRoot + sep)) { res.writeHead(403).end(); return; }
-      const data = await readFile(target);
-      res.writeHead(200, {
-        'content-type': wasmTypes[extname(target).toLowerCase()] || 'application/octet-stream',
-        'cache-control': target.endsWith('.html') ? 'no-cache' : 'public, max-age=31536000, immutable'
-      }).end(data);
-    } catch { res.writeHead(404).end(); }
+    res.writeHead(302, { location: '/' }).end();
     return;
   }
   const file = files.get(path);
