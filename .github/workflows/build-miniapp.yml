@@ -31,6 +31,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Check Node server syntax
+        run: node --check server.js
+
       - name: Install Pygbag
         run: python -m pip install --upgrade "pygbag==0.9.2"
 
