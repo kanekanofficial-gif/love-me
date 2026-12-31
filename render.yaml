@@ -1,9 +1,9 @@
 services:
   - type: web
     name: love-me
-    runtime: node
-    buildCommand: npm install
-    startCommand: npm start
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
       - key: BOT_TOKEN
