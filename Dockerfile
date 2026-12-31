@@ -30,7 +30,6 @@ print(f"Verified original love.py in WASM package ({apk.stat().st_size} bytes)")
 PY
 RUN python - <<'PY'
 from pathlib import Path
-import re
 
 page = Path("miniapp/build/web/index.html")
 html = page.read_text(encoding="utf-8")
@@ -41,14 +40,11 @@ html = html.replace(
     "https://pygame-web.github.io/cdn/0.9.3/",
 )
 
-# The animation is silent, so don't block startup waiting for an audio gesture.
-html, removed = re.subn(
-    r"(?ms)^[ \t]*if not platform\.window\.MM\.UME:\s*\n.*?^[ \t]*# cleanup\s*\n",
-    "    # Silent animation: no audio gesture is required.\\n    # cleanup\\n",
-    html,
+# The animation is silent; bypass Pygbag's audio-gesture wait.
+html = html.replace(
+    "if not platform.window.MM.UME:",
+    "if False:",
 )
-if removed != 1:
-    raise SystemExit(f"Expected one Pygbag media-gesture gate, found {removed}")
 
 html = html.replace("autorun : 0", "autorun : 1")
 html = html.replace("powderblue", "#07000f").replace("#7f7f7f", "#07000f")
