@@ -119,7 +119,8 @@ def _bootstrap():
         _pip(*need)
 
 
-_bootstrap()
+if sys.platform != "emscripten":
+    _bootstrap()
 import numpy as np
 import pygame
 
