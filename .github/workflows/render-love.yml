@@ -46,6 +46,10 @@ jobs:
           mkdir -p public
           mv love_720x1280.mp4 public/love_720x1280.mp4
           mv love_1280x720.mp4 public/love_1280x720.mp4
+          ffmpeg -y -i public/love_720x1280.mp4 -an -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -movflags +faststart public/love_720x1280.optimized.mp4
+          ffmpeg -y -i public/love_1280x720.mp4 -an -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -movflags +faststart public/love_1280x720.optimized.mp4
+          mv public/love_720x1280.optimized.mp4 public/love_720x1280.mp4
+          mv public/love_1280x720.optimized.mp4 public/love_1280x720.mp4
       - name: Commit rendered animation to this branch
         if: github.event_name == 'push'
         run: |
@@ -55,7 +59,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Rendered animation is already up to date."
           else
-            git commit -m "Render original love.py animation"
+            git commit -m "Render optimized original love.py animation"
             git push
           fi
       - name: Upload videos for PR review
