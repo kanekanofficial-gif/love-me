@@ -1,0 +1,72 @@
+name: Build original Python animation for Telegram Mini App
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "love.py"
+      - "miniapp/**"
+      - ".github/workflows/build-miniapp.yml"
+  push:
+    branches: [main]
+    paths:
+      - "love.py"
+      - "miniapp/**"
+      - ".github/workflows/build-miniapp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Pygbag
+        run: python -m pip install --upgrade "pygbag==0.9.2"
+
+      - name: Prepare the original Python source
+        run: |
+          mkdir -p miniapp
+          cp love.py miniapp/love_core.py
+          python -m py_compile miniapp/main.py miniapp/love_core.py
+
+      - name: Build Python and pygame-ce WebAssembly app
+        run: python -m pygbag --build --PYBUILD 3.11 --ume_block=0 miniapp
+
+      - name: Verify the browser build
+        run: |
+          test -s miniapp/build/web/index.html
+          find miniapp/build/web -maxdepth 2 -type f | sort | head -80
+          du -sh miniapp/build/web
+
+      - name: Upload build for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: love-python-wasm-miniapp
+          path: miniapp/build/web/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish built Mini App files on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          rm -rf public/wasm
+          mkdir -p public/wasm
+          cp -a miniapp/build/web/. public/wasm/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/wasm
+          if ! git diff --cached --quiet; then
+            git commit -m "Build Python WebAssembly Mini App"
+            git push
+          fi
