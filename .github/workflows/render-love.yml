@@ -7,6 +7,12 @@ on:
     paths:
       - "love.py"
       - ".github/workflows/render-love.yml"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+    paths:
+      - "love.py"
+      - ".github/workflows/render-love.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,7 +26,7 @@ jobs:
       - name: Check out source branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.head_ref || github.ref_name }}
       - name: Verify Node server syntax
         run: node --check server.js
       - name: Set up Python
@@ -41,6 +47,7 @@ jobs:
           mv love_720x1280.mp4 public/love_720x1280.mp4
           mv love_1280x720.mp4 public/love_1280x720.mp4
       - name: Commit rendered animation to this branch
+        if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -51,3 +58,12 @@ jobs:
             git commit -m "Render original love.py animation"
             git push
           fi
+      - name: Upload videos for PR review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-love-py-videos
+          path: |
+            public/love_720x1280.mp4
+            public/love_1280x720.mp4
+          retention-days: 7
