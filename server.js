@@ -12,12 +12,12 @@ const files = new Map([
 ]);
 
 async function telegram(method, data) {
-  const res = await fetch(\`https://api.telegram.org/bot\${token}/\${method}\`, {
+  const res = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify(data)
   });
   const result = await res.json();
-  if (!result.ok) throw new Error(result.description || \`Telegram \${res.status}\`);
+  if (!result.ok) throw new Error(result.description || ('Telegram ' + res.status));
   return result.result;
 }
 
@@ -77,7 +77,7 @@ const server = http.createServer(async (req, res) => {
   const file = files.get(path);
   if (req.method === 'GET' && file) {
     try {
-      const data = await readFile(new URL(\`./public/\${file[0]}\`, import.meta.url));
+      const data = await readFile(new URL('./public/' + file[0], import.meta.url));
       const range = req.headers.range;
       if (file[0].endsWith('.mp4') && range) {
         const match = /^bytes=(\d*)-(\d*)$/.exec(range);
@@ -88,7 +88,7 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(206, {
           'content-type': file[1], 'accept-ranges': 'bytes',
           'content-length': end - start + 1,
-          'content-range': \`bytes \${start}-\${end}/\${data.length}\`
+          'content-range': 'bytes ' + start + '-' + end + '/' + data.length
         });
         res.end(data.subarray(start, end + 1));
         return;
