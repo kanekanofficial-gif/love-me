@@ -43,7 +43,7 @@ html = html.replace(
 
 # The animation is silent, so don't block startup waiting for an audio gesture.
 html, removed = re.subn(
-    r"(?ms)^[ \\t]*if not platform\\.window\\.MM\\.UME:\\s*\\n.*?^[ \\t]*# cleanup\\s*\\n",
+    r"(?ms)^[ \t]*if not platform\.window\.MM\.UME:\s*\n.*?^[ \t]*# cleanup\s*\n",
     "    # Silent animation: no audio gesture is required.\\n    # cleanup\\n",
     html,
 )
