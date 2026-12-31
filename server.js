@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 
 const token = process.env.BOT_TOKEN;
-const publicUrl = (process.env.PUBLIC_URL || 'https://love-me-wlzb.onrender.com').replace(/\/$/, '');
+const miniAppUrl = (process.env.MINI_APP_URL || 'https://t.me/I_LOVE_YOU_ANIMBOT?startapp=love').trim();
 const files = new Map([
   ['/',['index.html','text/html; charset=utf-8']],
   ['/style.css',['style.css','text/css; charset=utf-8']],
@@ -41,7 +41,7 @@ async function handle(update) {
     business_connection_id: m.business_connection_id,
     chat_id: m.chat.id, message_id: m.message_id,
     text: '\u2063',
-    reply_markup: { inline_keyboard: [[{ text: 'Для тебя ❤️', url: publicUrl }]] }
+    reply_markup: { inline_keyboard: [[{ text: 'Для тебя ❤️', url: miniAppUrl }]] }
   });
 }
 

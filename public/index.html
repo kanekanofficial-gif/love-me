@@ -4,15 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07000f">
+  <meta name="color-scheme" content="dark">
   <title>Для тебя ❤️</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-  <video id="love" autoplay muted playsinline loop preload="auto" aria-label="Оригинальная анимация сердца">
-    <source src="/love_1280x720.mp4" type="video/mp4" media="(orientation: landscape)">
-    <source src="/love_720x1280.mp4" type="video/mp4">
-  </video>
-  <button id="replay" type="button">↻ Повторить</button>
+  <main id="app" aria-label="Для тебя">
+    <video id="love" autoplay muted playsinline loop preload="auto" aria-label="Анимация сердца">
+      <source src="/love_1280x720.mp4" type="video/mp4" media="(orientation: landscape)">
+      <source src="/love_720x1280.mp4" type="video/mp4">
+    </video>
+  </main>
   <script type="module" src="/heart.js"></script>
 </body>
 </html>
