@@ -35,6 +35,9 @@ jobs:
         run: |
           python love.py --render --size 720x1280
           python love.py --render --size 1280x720
+          mkdir -p public
+          mv love_720x1280.mp4 public/love_720x1280.mp4
+          mv love_1280x720.mp4 public/love_1280x720.mp4
       - name: Commit rendered animation to this branch
         run: |
           git config user.name "github-actions[bot]"
