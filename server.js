@@ -1,5 +1,7 @@
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +18,7 @@ function flowerLink() {
 
 const files = new Map([
   ['/',['index.html','text/html; charset=utf-8']],
-  ['/flower.js',['flower.js','text/javascript; charset=utf-8']],
+  ['/flower.mp4',['flower.mp4','video/mp4']],
   ['/style.css',['style.css','text/css; charset=utf-8']],
   ['/heart.js',['heart.js','text/javascript; charset=utf-8']],
   ['/love_1080x1920.mp4',['love_1080x1920.mp4','video/mp4']],
@@ -99,31 +101,44 @@ const server = http.createServer(async (req, res) => {
   const file = files.get(path);
   if (req.method === 'GET' && file) {
     try {
-      const data = await readFile(new URL('./public/' + file[0], import.meta.url));
-      const range = req.headers.range;
-      if (file[0].endsWith('.mp4') && range) {
-        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-        if (!match) { res.writeHead(416).end(); return; }
-        const start = match[1] ? Number(match[1]) : 0;
-        const end = match[2] ? Math.min(Number(match[2]), data.length - 1) : data.length - 1;
-        if (start > end || start >= data.length) { res.writeHead(416).end(); return; }
-        res.writeHead(206, {
-          'content-type': file[1], 'accept-ranges': 'bytes',
-          'content-length': end - start + 1,
-          'content-range': 'bytes ' + start + '-' + end + '/' + data.length
-        });
-        res.end(data.subarray(start, end + 1));
+      const source = new URL('./public/' + file[0], import.meta.url);
+      if (file[1] !== 'video/mp4') {
+        const data = await readFile(source);
+        res.writeHead(200, { 'content-type': file[1] }).end(data);
         return;
       }
-      res.writeHead(200, {
-        'content-type': file[1],
-        ...(file[0].endsWith('.mp4') ? { 'accept-ranges': 'bytes' } : {})
-      }).end(data);
-    } catch { res.writeHead(500).end(); }
+
+      // Stream only the requested bytes, including Safari's initial range probe.
+      const { size } = await stat(source);
+      const range = req.headers.range;
+      let start = 0, end = size - 1;
+      const headers = { 'content-type': file[1], 'accept-ranges': 'bytes' };
+      if (range) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (match?.[1]) {
+          start = Number(match[1]);
+          if (match[2]) end = Math.min(end, Number(match[2]));
+        } else if (match?.[2]) {
+          start = Math.max(0, size - Number(match[2]));
+        } else {
+          start = size;
+        }
+        if (start > end) {
+          res.writeHead(416, { 'content-range': 'bytes */' + size }).end();
+          return;
+        }
+        headers['content-range'] = 'bytes ' + start + '-' + end + '/' + size;
+      }
+      headers['content-length'] = end - start + 1;
+      res.writeHead(range ? 206 : 200, headers);
+      await pipeline(createReadStream(source, { start, end }), res);
+    } catch {
+      if (!res.headersSent) res.writeHead(500).end();
+      else res.destroy();
+    }
     return;
   }
   res.writeHead(404).end();
 });
 
 server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => { void poll(); });
-
