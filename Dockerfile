@@ -24,7 +24,7 @@ ENV NODE_ENV=production
 COPY package.json ./
 RUN npm install --omit=dev
 
-COPY server.js ./
+COPY server.js bot.js ./
 COPY public ./public
 COPY --from=wasm-builder /src/love_1080x1920.mp4 ./public/love_1080x1920.mp4
 
