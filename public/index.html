@@ -10,8 +10,6 @@
     * { box-sizing: border-box; }
     html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#07000f; }
     body { display:flex; align-items:center; justify-content:center; }
-    canvas { background:radial-gradient(ellipse at 50% 40%, #320721, #07000f 65%); }
-    @keyframes bloom { from { transform:scale(.7) rotate(-8deg) } to { transform:scale(1) rotate(5deg) } }
     video { display:block; width:100%; height:100%; object-fit:contain; background:#07000f; }
   </style>
 </head>
@@ -20,21 +18,18 @@
     const app = window.Telegram?.WebApp;
     const start = app?.initDataUnsafe?.start_param ||
       new URLSearchParams(location.search).get('tgWebAppStartParam');
-    if (start === 'flower') {
-      document.title = 'Для тебя 🌹';
-      const canvas = document.createElement('canvas');
-      canvas.setAttribute('aria-label', 'Распускающаяся роза');
-      document.body.append(canvas);
-      import('/flower.js').then(({ bloom }) => bloom(canvas)).catch(() => {
-        canvas.remove();
-        document.body.insertAdjacentHTML('beforeend', '<div style="font-size:38vmin;animation:bloom 3s ease-in-out infinite alternate">🌹</div>');
+    const flower = start === 'flower';
+    if (flower) document.title = '🌹';
+    const video = document.createElement('video');
+    video.autoplay = video.muted = video.loop = video.playsInline = true;
+    video.src = flower ? '/flower.mp4' : '/love_1080x1920.mp4';
+    if (flower) {
+      video.addEventListener('click', () => {
+        video.currentTime = 0;
+        video.play().catch(() => {});
       });
-    } else {
-      const video = document.createElement('video');
-      video.autoplay = video.muted = video.loop = video.playsInline = true;
-      video.src = '/love_1080x1920.mp4';
-      document.body.append(video);
     }
+    document.body.append(video);
     app?.ready();
     app?.expand();
   </script>
