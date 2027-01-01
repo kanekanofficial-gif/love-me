@@ -10,6 +10,7 @@
     * { box-sizing: border-box; }
     html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#07000f; }
     body { display:flex; align-items:center; justify-content:center; }
+    canvas { width:100%; height:100%; touch-action:manipulation; }
     video { display:block; width:100%; height:100%; object-fit:contain; background:#07000f; }
   </style>
 </head>
@@ -18,18 +19,25 @@
     const app = window.Telegram?.WebApp;
     const start = app?.initDataUnsafe?.start_param ||
       new URLSearchParams(location.search).get('tgWebAppStartParam');
-    const flower = start === 'flower';
-    if (flower) document.title = '🌹';
-    const video = document.createElement('video');
-    video.autoplay = video.muted = video.loop = video.playsInline = true;
-    video.src = flower ? '/flower.mp4' : '/love_1080x1920.mp4';
-    if (flower) {
-      video.addEventListener('click', () => {
-        video.currentTime = 0;
-        video.play().catch(() => {});
-      });
+    if (['orbit','aurora','sakura','fireworks','ocean','prism'].includes(start)) {
+      document.title = 'LOVE.ME';
+      const canvas = document.createElement('canvas');
+      document.body.append(canvas);
+      import('/scenes.js').then(({run}) => run(canvas,start));
+    } else {
+      const flower = start === 'flower';
+      if (flower) document.title = '🌹';
+      const video = document.createElement('video');
+      video.autoplay = video.muted = video.loop = video.playsInline = true;
+      video.src = flower ? '/flower.mp4' : '/love_1080x1920.mp4';
+      if (flower) {
+        video.addEventListener('click', () => {
+          video.currentTime = 0;
+          video.play().catch(() => {});
+        });
+      }
+      document.body.append(video);
     }
-    document.body.append(video);
     app?.ready();
     app?.expand();
   </script>
