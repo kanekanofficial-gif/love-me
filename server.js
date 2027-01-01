@@ -8,8 +8,15 @@ const wasmTypes = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; 
 
 const token = process.env.BOT_TOKEN;
 const miniAppUrl = (process.env.MINI_APP_URL || 'https://t.me/I_LOVE_YOU_ANIMBOT?startapp=love').trim();
+function flowerLink() {
+  const url = new URL(miniAppUrl);
+  url.searchParams.set('startapp', 'flower');
+  return url.href;
+}
+
 const files = new Map([
   ['/',['index.html','text/html; charset=utf-8']],
+  ['/flower.js',['flower.js','text/javascript; charset=utf-8']],
   ['/style.css',['style.css','text/css; charset=utf-8']],
   ['/heart.js',['heart.js','text/javascript; charset=utf-8']],
   ['/love_1080x1920.mp4',['love_1080x1920.mp4','video/mp4']],
@@ -34,7 +41,9 @@ async function handle(update) {
   }
   const m = update.business_message || update.edited_business_message;
   if (!m?.business_connection_id || m.chat?.type !== 'private') return;
-  if (!/^\.?люблю[.!?]*$/iu.test((m.text || '').trim())) return;
+  const command = (m.text || '').trim();
+  const flower = /^\.цветок[.!?]*$/iu.test(command);
+  if (!flower && !/^\.?люблю[.!?]*$/iu.test(command)) return;
   const c = await telegram('getBusinessConnection', { business_connection_id: m.business_connection_id });
   const own = String(m.from?.id) === String(c.user.id) && !m.sender_business_bot;
   console.log('Love message:', JSON.stringify({
@@ -46,7 +55,10 @@ async function handle(update) {
     business_connection_id: m.business_connection_id,
     chat_id: m.chat.id, message_id: m.message_id,
     text: '\u2063',
-    reply_markup: { inline_keyboard: [[{ text: 'Для тебя ❤️', url: miniAppUrl }]] }
+    reply_markup: { inline_keyboard: [[flower
+      ? { text: 'Для тебя 🌹', url: flowerLink() }
+      : { text: 'Для тебя ❤️', url: miniAppUrl }
+    ]] }
   });
 }
 
@@ -81,7 +93,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && path === '/health') { res.writeHead(200).end('ok'); return; }
 
   if (req.method === 'GET' && (path === '/wasm' || path.startsWith('/wasm/'))) {
-    res.writeHead(302, { location: '/' }).end();
+    res.writeHead(302, { location: '/' + new URL(req.url, 'http://localhost').search }).end();
     return;
   }
   const file = files.get(path);
@@ -114,3 +126,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => { void poll(); });
+
