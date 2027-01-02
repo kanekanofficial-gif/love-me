@@ -10,6 +10,11 @@ function geometry(scene){
   }
   for(let i=0;i<4500;i++)dot((rand()-.5)*8,(rand()-.5)*9,-1-rand()*5,0,rand(),.35+pow(rand(),8)*4);
   if(scene==='orbit'){
+    // A small pearl moon follows the ring plane.
+    for(let i=0;i<4500;i++){
+      const a=TAU*rand(),y=rand()*2-1,r=.104*sqrt(1-y*y);
+      dot(r*cos(a),.104*y,r*sin(a),12,rand(),.9);
+    }
     for(let i=0;i<49500;i++){
       const y=2*rand()-1,a=TAU*rand(),r=sqrt(1-y*y);
       const stripe=.5+.5*sin(y*34+2*sin(4*a+5*y)+.55*sin(11*a-17*y));
@@ -111,14 +116,14 @@ void main(){
    else{color=mix(vec3(.38,.47,.86),vec3(1.,.76,.52),h);
    light=(length(p.xy)<.69&&p.z<0.)?0.:.55;}
  }else if(kind<3.5){
-   float a=sin(p.x*2.7+t*.48+k*2.);p.y+=a*.26+.13*sin(p.x*5.-t*.32+k)+v*.20*a;
+   float a=sin(p.x*2.7+t*.48+k*2.);p.x+=v*.12*sin(k*2.+t*.42+p.x*4.);p.y+=a*.26+.13*sin(p.x*5.-t*.32+k)+v*.20*a;
    p.x+=v*v*.36*a;light=(.14+.72*pow(.5+.5*sin(p.x*58.+2.*a),2.))*(1.-v)*1.13;
-   color=mix(mix(vec3(.06,1.,.64),vec3(.18,.57,1.),k*.45),vec3(.78,.21,.97),v);
+   color=mix(mix(vec3(.12,1.,.54),vec3(.18,.57,1.),k*.45),vec3(.98,.35,.81),v);
  }else if(kind<4.5){color=vec3(.22,.37,.56);light=.20+h*.45;}
  else if(kind<7.5){
    if(kind<6.5){p.x+=.04*sin(p.y*2.+t*.75)*(p.y+1.5);p.xz=rot(.13*sin(t*.35))*p.xz;}
    if(kind<5.5){color=mix(vec3(.28,.11,.17),vec3(.79,.47,.34),h);light=.48;}
-   else if(kind<6.5){color=mix(vec3(1.,.35,.39),vec3(1.,.79,.93),h);light=.36+.19*sin(k+t*.6);}
+   else if(kind<6.5){color=mix(vec3(1.,.52,.14),mix(vec3(.94,.22,.46),vec3(1.,.80,.84),h),smoothstep(.0,.24,h));light=.36+.19*sin(k+t*.6);}
    else{p.y=mod(p.y-t*(.10+k*.09)+2.,4.)-2.;p.x+=.32*sin(p.y*2.+t*.6+k*19.);size*=.25+.75*abs(cos(t*1.5+k*31.));color=vec3(1.,.51,.71);light=.8;}
  }else if(kind<8.5){
    float age=mod(t+k*.78,6.8);float flight=max(0.,age-.92-v*.34);
@@ -126,7 +131,7 @@ void main(){
    center.x*=.70;p=center+p*(1.-exp(-2.2*flight))*.75;p.y-=.18*flight*flight;
    light=1.65*exp(-flight*.56)*(1.-v)*step(.92,age)*(1.-smoothstep(2.4,3.6,age));
    if(age<.92){p=center;p.y-=(1.-age/.92)*(1.-age/.92)*2.+v*.17;light=0.;if(pos.x>.65&&pos.y>.15)light=.25*(1.-v);}
-   color=.56+.44*cos(6.283*(h+vec3(.10,.43,.69)));star=step(.96,1.-v);
+   color=mix(.56+.44*cos(6.283*(h+vec3(.10,.43,.69))),vec3(1.,.83,.45),.65*pow(v,2.)); light*=.66+.6*pow(.5+.5*cos(t*11.+pos.x*44.),4.);star=step(.96,1.-v);
  }else if(kind<10.5){
    float beat=t*1.9+k*2.7,amp=sin(beat),s=k<.5?1.12:.44+k*.035;
    p.xz*=1.+.085*amp;p.y*=1.-.10*amp;
@@ -134,12 +139,17 @@ void main(){
    p.yz=rot(.23)*p.yz;p.xy=rot(.19*sin(beat*.27))*p.xy;
    p*=s;p+=vec3(k<.5?0.:.94*cos(k*2.6),k<.5?.36:1.04*sin(k*4.),-k*.26);
    p.y+=.11*sin(beat*.62);color=mix(vec3(.12,.99,.96),vec3(.98,.35,.91),k/3.);
-   light=kind<9.5?.16+.42*pow(h,8.)+.23*pow(v/1.62,8.):.52*(1.-.6*h);
+   color+=vec3(.24,.25,.19)*pow(.5+.5*cos(p.y*18.-beat*2.+k),8.);light=kind<9.5?.16+.42*pow(h,8.)+.23*pow(v/1.62,8.):.52*(1.-.6*h);
+ }else if(kind>11.5){
+   vec3 normal=normalize(p);
+   p+=vec3(1.47*cos(t*.46),.78*sin(t*.46),.65*sin(t*.46));
+   p*=.68;color=mix(vec3(.58,.65,.95),vec3(1.,.88,.75),h);
+   light=.11+.7*max(0.,dot(normal,normalize(vec3(-.6,.7,.5))));
  }else{
    float a=t*.38;p.xz=rot(a)*p.xz;p.yz=rot(.24*sin(t*.37))*p.yz;p.xy=rot(.14)*p.xy;
    float flare=pow(max(0.,cos(a+k*.90)),16.);
    color=mix(vec3(.14,.83,1.),vec3(.95,.22,.93),.5+.5*cos(k*.86+a));
-   light=(.33+.79*flare+.40*(1.-smoothstep(.0,.015,v)))*(.6+.4*p.z);
+   color=mix(color,vec3(1.,.86,.52),flare*.63); light=(.33+.79*flare+.40*(1.-smoothstep(.0,.015,v)))*(.6+.4*p.z);
    p.y+=.08*sin(t*.8);
  }
  if(kind>.5){
@@ -159,6 +169,7 @@ void main(){vec2 d=abs(gl_PointCoord-.5)*2.;float r=dot(d,d);
 float f=1.32*exp(-2.2*r)+star*.52*(exp(-10.*d.x-2.*d.y)+exp(-10.*d.y-2.*d.x));
 gl_FragColor=vec4(color*f,1.);}`;
 export function run(canvas,name){
+ if(name==='kiss')return rabbitKiss(canvas);
  const index=ids.indexOf(name);
  if(index<0)return;
  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:false});
@@ -410,3 +421,72 @@ function renderFallback(canvas, name) {
   requestAnimationFrame(render);
 }
 return renderFallback(canvas,name);}
+
+// A hand-drawn moon rabbit. All articulation uses the same repeating gesture clock.
+function rabbitKiss(canvas){
+ const ctx=canvas.getContext('2d'),tau=Math.PI*2;
+ let start=performance.now();
+ const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+ function oval(x,y,rx,ry,angle,fill){
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,tau);ctx.fillStyle=fill;ctx.fill();
+ }
+ function silk(x,y,r,colors){
+   const g=ctx.createRadialGradient(x-r*.28,y-r*.31,0,x,y,r);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+ }
+ function stroke(path,color,width){
+   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke(new Path2D(path));
+ }
+ function heart(x,y,s,a){
+   ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);
+   ctx.shadowBlur=14;ctx.shadowColor='#ff76af';ctx.fillStyle=silk(0,0,20,['#fff0ee','#ff7ba7','#d82d79']);
+   ctx.fill(new Path2D('M0 14 C-28 -4 -13 -24 0 -11 C14 -25 28 -4 0 14Z'));ctx.restore();
+ }
+ function render(now){
+   const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2);
+   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}
+   ctx.setTransform(d,0,0,d,0,0);
+   const t=Math.max(0,(now-start)/1000),phase=t%5.8;
+   ctx.fillStyle=silk(w*.51,h*.43,Math.max(w,h)*.70,['#71415f','#31203f','#100e27','#080919']);ctx.fillRect(0,0,w,h);
+   for(let i=0;i<190;i++){
+     const x=((i*.618034+.016*Math.sin(t*.21+i))%1+1)%1*w,y=((i*.754878-t*(.002+i%5*.0007))%1+1)%1*h;
+     ctx.globalAlpha=.25+.37*(1+Math.sin(i+t));oval(x,y,i%17?1:2.5,i%17?1:2.5,0,'#ffe0ce');
+     if(i%17===0){ctx.fillStyle='#ffcecf88';ctx.fillRect(x-5,y-.45,10,.9);ctx.fillRect(x-.45,y-5,.9,10);}
+   }
+   ctx.globalAlpha=1;
+   const scale=Math.min(w/336,h/510);
+   ctx.translate(w*.47,h*.51);ctx.scale(scale,scale);
+   const cream=['#fffaf1','#f8e1de','#dbb8cd','#977eab'];
+   const lift=ease((phase-.35)/.8)-ease((phase-2.33)/.65);
+   const blow=ease((phase-1.42)/.60)-ease((phase-2.33)/.67);
+   oval(0,116,82,12,0,'#110e2dcc');oval(-3,110,66,8,0,'#e1aadd39');
+   ctx.save();ctx.translate(0,2*Math.sin(t*2));
+   oval(-58,57,20,20,0,silk(-58,57,21,cream));
+   oval(0,53,56,66,-.08,silk(0,53,68,cream));
+   oval(-27,104,30,15,-.15,silk(-27,103,30,cream));oval(31,103,29,15,.10,silk(31,103,29,cream));
+   ctx.save();ctx.translate(0,-29);ctx.rotate(-.07+.085*lift);
+   for(const [x,a,len] of [[-28,-.29,62],[25,.14,71]]){
+     ctx.save();ctx.translate(x,-31);ctx.rotate(a+.045*Math.sin(t*1.6+x)+.10*blow);
+     oval(0,-len*.68,18,len,0,silk(0,-len*.65,len,cream));
+     oval(1,-len*.77,10,len*.72,0,silk(0,-len*.73,len*.75,['#ffe0d7','#f2a4b7','#c67fa4']));ctx.restore();
+   }
+   oval(0,4,63,53,0,silk(0,4,65,cream));oval(-39,12,12,6,-.1,'#eea1b37d');oval(42,12,12,6,.1,'#eea1b37d');
+   for(const x of [-23,27]){
+     if(blow>.58 || phase>4.65 && phase<4.8){stroke('M'+(x-6)+' 3 q6 -6 12 0','#55344c',3);}
+     else{oval(x,2,6,8,0,'#38243d');oval(x-1.8,-1,2.1,2.5,0,'#fff6ee');}
+   }
+   oval(3,14,5,3.8,0,'#a76478');stroke('M3 17 q-2 9 -10 3 M3 17 q2 8 9 2','#71465c',1.8);
+   for(let j=0;j<3;j++){stroke('M-42 '+(15+j*3)+' q-15 -1 -26 '+(-4+j*4),'#aa849c',.85);stroke('M43 '+(15+j*3)+' q14 -1 24 '+(-4+j*4),'#aa849c',.85);}
+   ctx.restore();
+   ctx.fillStyle='#a25c86';ctx.fill(new Path2D('M-38 13 Q-4 30 39 15 L34 30 Q-2 46 -39 27 Z'));
+   ctx.fillStyle='#d27a97';ctx.fill(new Path2D('M25 25 Q47 34 49 57 L38 52 L32 55 Q37 41 22 32Z'));
+   oval(-36,50,14,25,-.32,silk(-36,50,26,cream));
+   const px=34-24*lift+39*blow,py=50-59*lift-6*blow;
+   oval(px,py,15,23,-.27+.74*blow,silk(px,py,24,cream));ctx.restore();
+   for(let j=0;j<3;j++){
+     const u=(phase-1.53-j*.21)/1.85;if(u<0||u>1)continue;
+     ctx.globalAlpha=Math.min(1,u*9,(1-u)*7);heart(19+u*(74+j*16),-19-u*(65+j*23)-9*Math.sin(u*Math.PI),(.36+.55*u)*(1-.18*j),u*.33-.14);ctx.globalAlpha=1;
+   }
+   requestAnimationFrame(render);
+ }
+ canvas.onclick=()=>{start=performance.now();};requestAnimationFrame(render);
+}

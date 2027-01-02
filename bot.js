@@ -4,6 +4,7 @@ import { readFile, writeFile, rename } from 'node:fs/promises';
 export const gifts = [
   ['love','❤️','люблю','love','Пульсирующее сердце','Beating heart','Сердечко тук-тук'],
   ['flower','🌹','цветок','flower','Роза из звёздной пыли','Stardust rose','Блестящая розочка'],
+  ['kiss','🐰','целую','kiss','Кролик посылает воздушный поцелуй','A bunny blows a kiss','Зайка шлёт воздушный чмок ♡'],
   ['orbit','🪐','орбита','orbit','Планета с ледяными кольцами','Planet with icy rings','Планетка в колечках'],
   ['aurora','🌌','сияние','aurora','Полярное сияние над горами','Northern lights over mountains','Небо в пастельных лентах'],
   ['sakura','🌸','сакура','sakura','Лепестки на ветру','Cherry blossoms in the breeze','Лепесточки летят к тебе'],
@@ -179,6 +180,12 @@ export function createBot(api, store, username, miniAppUrl) {
     if (m.from?.id!==c.user.id) return;
     await remember(c,true);
     if (!connected(c)) return;
+    if (gift[0] === 'kiss') {
+      return api('editMessageMedia', {
+        business_connection_id:m.business_connection_id, chat_id:m.chat.id, message_id:m.message_id,
+        media:{type:'animation',media:'attach://kiss',width:480,height:640}
+      });
+    }
     const url = new URL(miniAppUrl);
     url.searchParams.set('startapp',gift[0]);
     const t = texts[store.get(c.user.id).lang || 'ru'];

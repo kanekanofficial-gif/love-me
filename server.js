@@ -16,9 +16,20 @@ const files = new Map([
 ]);
 
 async function telegram(method, data) {
+  let body = JSON.stringify(data);
+  let headers = { 'content-type': 'application/json' };
+  if (method === 'editMessageMedia' && data.media?.media === 'attach://kiss') {
+    const form = new FormData();
+    for (const [key,value] of Object.entries(data)) {
+      form.append(key,typeof value === 'object' ? JSON.stringify(value) : String(value));
+    }
+    const clip = await readFile(new URL('./public/bunny-kiss.mp4',import.meta.url));
+    form.append('kiss',new Blob([clip],{type:'video/mp4'}),'bunny-kiss.mp4');
+    body = form;
+    headers = undefined;
+  }
   const res = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
-    method: 'POST', signal: AbortSignal.timeout(method==='getUpdates'?40000:12000), headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(data)
+    method: 'POST', signal: AbortSignal.timeout(method==='getUpdates'?40000:12000), headers, body
   });
   const result = await res.json();
   if (!result.ok) throw new Error(result.description || ('Telegram ' + res.status));

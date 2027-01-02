@@ -65,6 +65,13 @@ test('every bilingual alias opens its own animation',async()=>{
   for(const gift of gifts) for(const key of gift.slice(2,4)){
     await f.handle(business(' .'+key.toUpperCase()+'! '));
     assert.equal(f.last().chat_id,99);
+    if (gift[0]==='kiss') {
+      assert.equal(f.last().method,'editMessageMedia');
+      assert.equal(f.last().message_id,11);
+      assert.equal(f.last().business_connection_id,'conn');
+      assert.equal(f.last().media.media,'attach://kiss');
+      continue;
+    }
     assert.equal(f.last().method,'editMessageText');
     assert.equal(f.last().business_connection_id,'conn');
     const btn=f.rows()[0];
