@@ -11,7 +11,9 @@
     html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#07000f; }
     body { display:flex; align-items:center; justify-content:center; }
     canvas { width:100%; height:100%; touch-action:manipulation; }
-    video { display:block; width:100%; height:100%; object-fit:contain; background:#07000f; }
+    body:has(video) { background:radial-gradient(ellipse at center,#241024,#090817 75%); }
+    body:has(video)::after { content:""; position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 48%,transparent 53%,#100c201c 80%,#08051855); }
+    video { display:block; width:100%; height:100%; object-fit:contain; background:transparent; }
   </style>
 </head>
 <body>
@@ -19,7 +21,7 @@
     const app = window.Telegram?.WebApp;
     const start = app?.initDataUnsafe?.start_param ||
       new URLSearchParams(location.search).get('tgWebAppStartParam');
-    if (['orbit','aurora','sakura','fireworks','ocean','prism'].includes(start)) {
+    if (['kiss','orbit','aurora','sakura','fireworks','ocean','prism'].includes(start)) {
       document.title = 'LOVE.ME';
       const canvas = document.createElement('canvas');
       document.body.append(canvas);
